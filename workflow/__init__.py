@@ -48,6 +48,7 @@ def get_plugins(
     from .essentials.assign_users import AssignUsers
     from .essentials.context import Context
     from .essentials.create_task import CreateTask
+    from .essentials.display import Display
     from .essentials.expression import Expression
     from .essentials.get_attributes import GetAttributes
     from .essentials.get_children import GetChildren
@@ -76,6 +77,7 @@ def get_plugins(
 
     nodes = [
         NoOp,
+        Display,
         Append,
         If,
         Context,
