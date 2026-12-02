@@ -3,6 +3,7 @@
 import json
 import os
 import logging
+import re
 import shutil
 import subprocess
 import tempfile
@@ -176,7 +177,17 @@ def run_application(
     try:
         with open(log_file, "w", encoding="utf-8") as f:
             f.write(f"command line: {launch_args}\n")
-            env_log = json.dumps(env or dict(os.environ), indent=4)
+            # The log file is readable by others: hide the secrets.
+            secret = re.compile(
+                "KEY|TOKEN|SECRET|PASS|PWD|AUTH|CREDENTIAL", re.IGNORECASE
+            )
+            env_log = json.dumps(
+                {
+                    key: "***" if secret.search(key) else value
+                    for key, value in (env or os.environ).items()
+                },
+                indent=4,
+            )
             f.write(f"environment: {env_log}\n")
             process = subprocess.Popen(launch_args, **kwargs)
 
