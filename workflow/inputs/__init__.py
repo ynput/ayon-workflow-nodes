@@ -7,6 +7,7 @@ from .events import (
     OnTaskAssigneesChanged,
     OnStatusChanged,
     OnEvent,
+    OnEntityEvent,
     OnActionFromFolder,
     OnActionFromVersion,
 )
@@ -21,4 +22,5 @@ __all__ = [
     "OnTaskAssigneesChanged",
     "OnStatusChanged",
     "OnEvent",
+    "OnEntityEvent",
 ]
