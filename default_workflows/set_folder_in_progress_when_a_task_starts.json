@@ -67,14 +67,16 @@
         "label": "SetStatus",
         "static_values": {
           "input_entity": null,
-          "status": "In progress"
+          "status": "In progress",
+          "skip_invalid": null
         },
         "input_connections": {
           "input_entity": {
             "origin_node_name": "GetParentContext1",
             "origin_node_output": "parent_context"
           },
-          "status": null
+          "status": null,
+          "skip_invalid": null
         },
         "ui": {
           "position": [

@@ -69,6 +69,14 @@ class SetStatus(WorkflowTaskNode):
             ),
             widget={"name": "status"},
         ),
+        InputAttribute(
+            name="skip_invalid",
+            description=(
+                "Skip, with a warning, the entities the status cannot be set "
+                "on (not a status of their project or entity type, or "
+                "refused by the server), instead of failing."
+            ),
+        ),
     ]
     outputs = [
         OutputAttribute(
@@ -81,6 +89,7 @@ class SetStatus(WorkflowTaskNode):
         self,
         input_entity: Union[Entity, List[Entity]],
         status: str,
+        skip_invalid: bool = False,
         _engine: Optional[engine.ActionEngine] = None,
     ) -> Union[Entity, List[Entity]]:
         if not status:
@@ -115,23 +124,40 @@ class SetStatus(WorkflowTaskNode):
                 if name.lower() == status.lower()
             ]
             if not matches:
-                raise ValueError(
+                message = (
                     f"{status!r} is not a {entity_type} status in project "
                     f"{entity.project_name}. "
                     f"Expected one of: {', '.join(names)}."
                 )
+                if not skip_invalid:
+                    raise ValueError(message)
+                self.log.warning("Skipped %s: %s", entity, message)
+                new_statuses.append(None)
+                continue
             new_statuses.append(matches[0])
 
         previous_statuses = []
         try:
             for entity, new in zip(entities, new_statuses):
+                if new is None:  # skipped above
+                    previous_statuses.append(None)
+                    continue
                 previous = _get_status(entity)
                 # skip update if no change, optimization but
                 # also do not emit events (prevent workflow loop)
                 if previous == new:
                     previous = None  # no need to revert
                 else:
-                    _update_status(entity, new)
+                    try:
+                        _update_status(entity, new)
+                    except Exception as error:
+                        if not skip_invalid:
+                            raise
+                        self.log.warning(
+                            "Skipped %s, the server refused %r: %s",
+                            entity, new, error,
+                        )
+                        previous = None
                 previous_statuses.append(previous)
         finally:
             self.inject_custom_backend_data(
@@ -144,6 +170,7 @@ class SetStatus(WorkflowTaskNode):
         self,
         input_entity: Union[Entity, List[Entity]],
         status: str,
+        skip_invalid: bool = False,
         _custom_data: Optional[Dict[str, Any]] = None,
         **kwargs,
     ):

@@ -45,7 +45,8 @@
           "child_type": "version",
           "recursive": false,
           "latest_only": true,
-          "statuses": []
+          "statuses": [],
+          "include_hero": null
         },
         "input_connections": {
           "input_entity": {
@@ -55,7 +56,8 @@
           "child_type": null,
           "recursive": null,
           "latest_only": null,
-          "statuses": null
+          "statuses": null,
+          "include_hero": null
         },
         "ui": {
           "position": [
@@ -75,14 +77,16 @@
         "label": "SetStatus",
         "static_values": {
           "input_entity": null,
-          "status": "Approved"
+          "status": "Approved",
+          "skip_invalid": null
         },
         "input_connections": {
           "input_entity": {
             "origin_node_name": "GetChildren1",
             "origin_node_output": "children"
           },
-          "status": null
+          "status": null,
+          "skip_invalid": null
         },
         "ui": {
           "position": [

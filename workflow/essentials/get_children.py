@@ -19,11 +19,36 @@ from ayon_workflow.plugin_system import (
 from . import _utils
 
 
+def _with_hero_versions(
+    versions: List[dict], heroes: List[dict], latest_only: bool
+) -> List[dict]:
+    """ Add the hero version of each product. With latest_only, as for the
+    latest versions: the hero alone when it is newer than the latest
+    version, both when it is the same version, the latest alone when the
+    hero is older.
+    """
+    if not latest_only:
+        return versions + heroes
+    latest = {v["productId"]: v for v in versions}
+    result = list(versions)
+    for hero in heroes:
+        version = latest.get(hero["productId"])
+        if version is None:
+            result.append(hero)
+        elif abs(hero["version"]) > version["version"]:
+            result.remove(version)
+            result.append(hero)
+        elif abs(hero["version"]) == version["version"]:
+            result.append(hero)
+    return result
+
+
 def _get_versions(
     project_name: str,
     task: TaskItem,
     latest_only: bool,
     folder_item: Callable[[str], FolderItem],
+    include_hero: bool = False,
 ) -> Tuple[List[Entity], List[str]]:
     versions = list(ayon_api.get_versions(
         project_name,
@@ -31,6 +56,14 @@ def _get_versions(
         hero=False,
         latest=True if latest_only else None,
     ))
+    if include_hero:
+        heroes = list(ayon_api.get_versions(
+            project_name,
+            task_ids=[task.task_id],
+            hero=True,
+            standard=False,
+        ))
+        versions = _with_hero_versions(versions, heroes, latest_only)
     products = {
         product["id"]: product
         for product in ayon_api.get_products(
@@ -136,6 +169,13 @@ class GetChildren(WorkflowTaskNode):
             description="Only the latest version of each product.",
         ),
         InputAttribute(
+            name="include_hero",
+            description=(
+                "Versions: also the hero versions. With latest_only, the hero "
+                "version when it is the latest one."
+            ),
+        ),
+        InputAttribute(
             name="statuses",
             description=(
                 "Only the children with one of these statuses (not case "
@@ -161,6 +201,7 @@ class GetChildren(WorkflowTaskNode):
         recursive: bool = False,
         latest_only: bool = False,
         statuses: Optional[List[str]] = None,
+        include_hero: bool = False,
     ) -> Tuple[List[Entity], List[Entity]]:
         project_name = input_entity.project_name
         folders: Dict[str, FolderItem] = {}
@@ -185,7 +226,8 @@ class GetChildren(WorkflowTaskNode):
                 project_name,
                 input_entity,
                 latest_only,
-                folder_item
+                folder_item,
+                include_hero,
             )
 
         elif child_type in ("folder", "task") and entity_type == "folder":

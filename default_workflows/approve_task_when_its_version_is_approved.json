@@ -69,14 +69,16 @@
         "label": "SetStatus",
         "static_values": {
           "input_entity": null,
-          "status": "Approved"
+          "status": "Approved",
+          "skip_invalid": null
         },
         "input_connections": {
           "input_entity": {
             "origin_node_name": "GetVersionTask1",
             "origin_node_output": "task_context"
           },
-          "status": null
+          "status": null,
+          "skip_invalid": null
         },
         "ui": {
           "position": [
