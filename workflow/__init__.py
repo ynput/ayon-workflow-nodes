@@ -47,6 +47,7 @@ def get_plugins(
         Compare,
         FilterEntities,
         MapValue,
+        RunOnce,
         Switch,
     )
 
@@ -99,6 +100,7 @@ def get_plugins(
         CheckEntities,
         FilterEntities,
         MapValue,
+        RunOnce,
         Context,
         TaskContext,
         GetParentContext,

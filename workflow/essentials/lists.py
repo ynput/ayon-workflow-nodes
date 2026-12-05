@@ -1,6 +1,7 @@
 """ Nodes for AYON lists (entity lists, review sessions).
 """
 import datetime
+import time
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
@@ -22,9 +23,11 @@ from ayon_workflow.plugins.workflow.conditions._branching import (
     follow_only,
     split_values,
 )
-from . import _entity_data
+from . import _entity_data, _once
 
 
+# how long a run waits for the list another run creates
+WAIT_FOR_LIST_SECONDS = 15
 LIST_TYPES = ["generic", "review-session"]
 ITEM_CHECKS = ["any list", "all items", "any item", "no item"]
 
@@ -345,32 +348,13 @@ class AddToList(WorkflowTaskNode):
         result, added, created = [], [], []
         for project_name, project_items in by_project.items():
             entity_type = project_items[0].entity_type
-            records = _list_records(project_name)
-            record = next(
-                (r for r in records
-                 if r["label"] == list_label
-                 and r["entityType"] == entity_type
-                 and (r.get("entityListType") or "generic") == list_type),
-                None,
-            )
+            record = self._find_list(
+                project_name, list_label, entity_type, list_type)
             if record is None:
-                response = ayon_api.post(
-                    f"projects/{project_name}/lists",
-                    label=list_label,
-                    entityType=entity_type,
-                    entityListType=list_type,
-                    **({"owner": owner} if owner else {}),
+                record = self._create_list(
+                    project_name, list_label, entity_type, list_type, owner,
+                    created,
                 )
-                response.raise_for_status()
-                record = {
-                    "id": response.data["id"],
-                    "label": list_label,
-                    "entityType": entity_type,
-                    "entityListType": list_type,
-                    "owner": owner,
-                    "items": [],
-                }
-                created.append([project_name, record["id"]])
 
             listed = {entity_id for _, entity_id in record["items"]}
             for item in project_items:
@@ -396,6 +380,53 @@ class AddToList(WorkflowTaskNode):
             len(added), ", ".join(item.label for item in result),
         )
         return result, added
+
+    @staticmethod
+    def _find_list(project_name: str, label: str, entity_type: str,
+                   list_type: str) -> Optional[Dict[str, Any]]:
+        return next(
+            (r for r in _list_records(project_name)
+             if r["label"] == label
+             and r["entityType"] == entity_type
+             and (r.get("entityListType") or "generic") == list_type),
+            None,
+        )
+
+    def _create_list(self, project_name: str, label: str, entity_type: str,
+                     list_type: str, owner: Optional[str],
+                     created: List[List[str]]) -> Dict[str, Any]:
+        """ Create the list, unless a run at the same time does: one run
+        claims the creation, the others wait for the list.
+        """
+        claimed = _once.claim(
+            "create list", f"{list_type}:{entity_type}:{label}",
+            project_name, per="hour",
+        )
+        if not claimed:
+            for _ in range(WAIT_FOR_LIST_SECONDS):
+                record = self._find_list(
+                    project_name, label, entity_type, list_type)
+                if record is not None:
+                    return record
+                time.sleep(1)
+            # claimed earlier this hour, but the list is gone: create it
+        response = ayon_api.post(
+            f"projects/{project_name}/lists",
+            label=label,
+            entityType=entity_type,
+            entityListType=list_type,
+            **({"owner": owner} if owner else {}),
+        )
+        response.raise_for_status()
+        created.append([project_name, response.data["id"]])
+        return {
+            "id": response.data["id"],
+            "label": label,
+            "entityType": entity_type,
+            "entityListType": list_type,
+            "owner": owner,
+            "items": [],
+        }
 
     def revert_execute(
         self,

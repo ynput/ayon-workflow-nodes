@@ -103,6 +103,14 @@ class FindEntities(WorkflowTaskNode):
             ),
         ),
         InputAttribute(
+            name="ends_from_days",
+            description=(
+                "Tasks and folders whose end date is on or after today plus "
+                "this many days: 0 leaves out the overdue ones. Unused when "
+                "empty."
+            ),
+        ),
+        InputAttribute(
             name="latest_only",
             description="Versions: only the latest version of each product.",
         ),
@@ -129,6 +137,7 @@ class FindEntities(WorkflowTaskNode):
         created_within_hours: int = 0,
         unchanged_for_days: int = 0,
         ends_within_days: Optional[int] = None,
+        ends_from_days: Optional[int] = None,
         latest_only: bool = False,
     ) -> Tuple[List[Entity], int]:
         if entity_type not in ENTITY_TYPES:
@@ -152,6 +161,10 @@ class FindEntities(WorkflowTaskNode):
             "ends_before": (
                 (now + datetime.timedelta(days=ends_within_days)).date()
                 if ends_within_days is not None else None
+            ),
+            "ends_from": (
+                (now + datetime.timedelta(days=ends_from_days)).date()
+                if ends_from_days is not None else None
             ),
         }
 
@@ -247,8 +260,18 @@ class FindEntities(WorkflowTaskNode):
             updated is None or updated > filters["updated_before"]
         ):
             return False
-        if filters["ends_before"] is not None:
+        if filters["ends_before"] is not None or (
+            filters.get("ends_from") is not None
+        ):
             end = _parse_time((record.get("attrib") or {}).get("endDate"))
-            if end is None or end.date() >= filters["ends_before"]:
+            if end is None:
+                return False
+            if filters["ends_before"] is not None and (
+                end.date() >= filters["ends_before"]
+            ):
+                return False
+            if filters.get("ends_from") is not None and (
+                end.date() < filters["ends_from"]
+            ):
                 return False
         return True

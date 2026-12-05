@@ -1,7 +1,4 @@
-import functools
 from typing import Any, Dict, List, Optional, Tuple
-
-import ayon_api
 
 from ayon_workflow.datatypes import Entity
 from ayon_workflow.plugin_system import (
@@ -29,26 +26,15 @@ CHANGES = {
 }
 CHANGED_BY = ["anyone", "people", "workflows"]
 
-# Events of workflows are sent with this sender type when the runner sets
-# it, otherwise they are told apart by the user of the runner.
+# The sender type the workflow runner sends its requests with.
 WORKFLOW_SENDER_TYPE = "workflow"
 
 
-@functools.lru_cache(maxsize=1)
-def _runner_user() -> Optional[str]:
-    try:
-        return (ayon_api.get_user() or {}).get("name")
-    except Exception:
-        return None
-
-
 def is_workflow_change(event: Dict[str, Any]) -> bool:
-    """ Whether a workflow (this runner's user) made the change of the event.
+    """ Whether a workflow made the change of the event. Not told by the
+    user: on ASH, every service can share the runner's user.
     """
-    if event.get("senderType") == WORKFLOW_SENDER_TYPE:
-        return True
-    user = _runner_user()
-    return bool(user) and event.get("user") == user
+    return event.get("senderType") == WORKFLOW_SENDER_TYPE
 
 
 def _lower_list(values: Any) -> List[str]:
@@ -112,7 +98,8 @@ class OnEntityEvent(EventTrigger):
             name="changed_by",
             description=(
                 "people: skip the changes made by workflows, so that "
-                "workflows do not trigger each other. workflows: only those."
+                "workflows do not trigger each other (changes of people and "
+                "of other services go through). workflows: only those."
             ),
             widget={"name": "choice", "options": CHANGED_BY},
         ),
