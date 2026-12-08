@@ -118,6 +118,13 @@ class RunAction(WorkflowTaskNode):
             description="The bundle to take the addon version from.",
             widget={"name": "choice", "options": VARIANTS},
         ),
+        InputAttribute(
+            name="form_data",
+            description=(
+                "Answers to the form of an action that asks for one, by "
+                "field name, for example {\"label\": \"Client delivery\"}."
+            ),
+        ),
     ]
     outputs = [
         OutputAttribute(
@@ -133,6 +140,7 @@ class RunAction(WorkflowTaskNode):
         identifier: str,
         addon_version: Optional[str] = None,
         variant: str = "production",
+        form_data: Optional[dict] = None,
     ) -> List[Dict[str, Any]]:
         if not addon_name or not identifier:
             raise ValueError("Set the addon name and the action identifier.")
@@ -150,6 +158,8 @@ class RunAction(WorkflowTaskNode):
         con = ayon_api.get_server_api_connection()
         responses = []
         for context in _contexts(items):
+            if form_data:
+                context["formData"] = form_data
             response = con.raw_post(
                 f"actions/execute?{query}",
                 json=context,
@@ -160,6 +170,14 @@ class RunAction(WorkflowTaskNode):
             if not data.get("success", True):
                 raise RuntimeError(
                     f"{identifier} failed: {data.get('message')}"
+                )
+            if data.get("type") == "form":
+                # nobody is there to fill it in: the action did nothing
+                fields = (data.get("payload") or {}).get("fields") or []
+                names = [f.get("name") for f in fields if f.get("name")]
+                raise RuntimeError(
+                    f"{identifier} asks for a form ({', '.join(names)}): "
+                    "answer it in form data."
                 )
             self.log.info(
                 "%s on %s %s: %s", identifier, context["entityType"],
