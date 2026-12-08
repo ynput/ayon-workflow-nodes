@@ -67,6 +67,7 @@ class OnEntityEvent(EventTrigger):
         InputAttribute(
             name="projects",
             description="Only in these projects, any project when empty.",
+            widget={"name": "project"},
         ),
         InputAttribute(
             name="to_status",

@@ -56,6 +56,7 @@ class FindEntities(WorkflowTaskNode):
         InputAttribute(
             name="projects",
             description="Project names, every active project when empty.",
+            widget={"name": "project"},
         ),
         InputAttribute(
             name="entity_type",
@@ -70,6 +71,7 @@ class FindEntities(WorkflowTaskNode):
         InputAttribute(
             name="folder_types",
             description="Only under these folder types, any when empty.",
+            widget={"name": "folder_type"},
         ),
         InputAttribute(
             name="task_types",
@@ -82,6 +84,7 @@ class FindEntities(WorkflowTaskNode):
         InputAttribute(
             name="product_types",
             description="Versions only of these product types.",
+            widget={"name": "product_type"},
         ),
         InputAttribute(
             name="created_within_hours",

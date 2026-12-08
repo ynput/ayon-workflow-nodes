@@ -181,6 +181,7 @@ class GetChildren(WorkflowTaskNode):
                 "Only the children with one of these statuses (not case "
                 "sensitive), all of them when empty."
             ),
+            widget={"name": "status"},
         ),
     ]
     outputs = [

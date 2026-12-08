@@ -42,7 +42,7 @@ class SendEmail(WorkflowTaskNode):
                 "`recipients` of each data item, or its `assignees` (the "
                 "info of a task)."
             ),
-            widget={"name": "users"},
+            widget={"name": "users", "emails": True},
         ),
         InputAttribute(
             name="subject",

@@ -26,6 +26,7 @@ class FilterEntities(WorkflowConditionTaskNode):
         InputAttribute(
             name="projects",
             description="Only in these projects, any project when empty.",
+            widget={"name": "project"},
         ),
         InputAttribute(
             name="folder_types",
@@ -33,6 +34,7 @@ class FilterEntities(WorkflowConditionTaskNode):
                 "Only these folder types (of the folder itself, or the folder "
                 "of a task, product or version), any when empty."
             ),
+            widget={"name": "folder_type"},
         ),
         InputAttribute(
             name="task_types",
@@ -48,6 +50,7 @@ class FilterEntities(WorkflowConditionTaskNode):
                 "Only these product types (of a product or a version), any "
                 "when empty."
             ),
+            widget={"name": "product_type"},
         ),
         InputAttribute(
             name="statuses",
