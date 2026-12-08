@@ -105,6 +105,13 @@ class SendEmail(WorkflowTaskNode):
             response = ayon_api.post(
                 f"addons/workflow/{workflow_version}/email", **message
             )
+            detail = str((response.data or {}).get("detail") or "")
+            if response.status_code == 400 and detail.startswith(
+                "No email address"
+            ):
+                # users without an address: the other items still go
+                self.log.warning("%s %r not sent.", detail, message["subject"])
+                continue
             response.raise_for_status()
             self.log.info(
                 "Sent %r to %s.", message["subject"], ", ".join(names)
