@@ -10,6 +10,8 @@ class NoOp(WorkflowTaskNode):
     """Return input as-is (no operation)."""
 
     version = "0.0.1"
+    # listed with the flow nodes in the workflow editor
+    ui = {"category": "flow"}
     inputs = [
         InputAttribute(
             name="input_data",

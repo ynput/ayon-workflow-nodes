@@ -11,6 +11,8 @@ class Append(WorkflowTaskNode):
     """Group or Append inputs as a list."""
 
     version = "0.0.1"
+    # listed with the flow nodes in the workflow editor
+    ui = {"category": "flow"}
     inputs = [
         InputAttribute(
             name="inputs",
