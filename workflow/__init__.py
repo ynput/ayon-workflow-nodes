@@ -90,6 +90,9 @@ def get_plugins(
         from .applications.nuke import NukeRender
         from .applications.blender_render import BlenderRender
         from .applications.blender_workfile import BlenderWorkfile
+        from .applications.maya_workfile import MayaWorkfile
+        from .applications.maya_export import MayaExport
+        from .applications.maya_render import MayaRender
 
         from .publish.publish import Publish
         from .publish.representation import Representation
@@ -99,6 +102,9 @@ def get_plugins(
                 NukeRender,
                 BlenderRender,
                 BlenderWorkfile,
+                MayaWorkfile,
+                MayaExport,
+                MayaRender,
                 Publish,
                 Representation,
 

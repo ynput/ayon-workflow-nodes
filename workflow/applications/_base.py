@@ -106,6 +106,7 @@ def run_application(
         env: Optional[Dict[str, str]] = None,
         temporary_directory: Optional[str] = None,
         restrict_to_task: Optional[bool] = False,
+        executable_name: Optional[str] = None,  # e.g, "mayapy"
         log: logging.Logger = log,
     ) -> subprocess.Popen:
     # Start application.
@@ -164,6 +165,21 @@ def run_application(
     log_file = log_file or os.devnull
 
     launch_args = launch_context.launch_args
+    if executable_name:
+        # Run another executable from the application install directory.
+        app_executable = shutil.which(launch_args[0]) or launch_args[0]
+        app_dir = os.path.dirname(app_executable)
+        if app_executable.endswith(".app"):
+            app_dir = os.path.join(app_executable, "Contents", "bin")
+
+        executable = shutil.which(executable_name, path=app_dir)
+        if not executable:
+            raise RuntimeError(f"Cannot find {executable_name} in {app_dir}.")
+
+        # Strip application arguments from settings
+        # as they are meant for the application.
+        launch_args[:len(app.arguments) + 1] = [executable]
+
     kwargs = launch_context.kwargs
     kwargs.update({
         "stdout": subprocess.PIPE,
