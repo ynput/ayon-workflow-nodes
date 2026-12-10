@@ -93,6 +93,8 @@ def get_plugins(
         from .applications.maya_workfile import MayaWorkfile
         from .applications.maya_export import MayaExport
         from .applications.maya_render import MayaRender
+        from .applications.houdini_workfile import HoudiniWorkfile
+        from .applications.houdini_rop import HoudiniROP
 
         from .publish.publish import Publish
         from .publish.representation import Representation
@@ -105,6 +107,8 @@ def get_plugins(
                 MayaWorkfile,
                 MayaExport,
                 MayaRender,
+                HoudiniWorkfile,
+                HoudiniROP,
                 Publish,
                 Representation,
 
